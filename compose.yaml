@@ -1,0 +1,45 @@
+
+
+
+services:
+  fastapi-app:
+    build: .
+    container_name: fastapi-app
+    ports:
+      - "80:80"   # or "8000:80" if you prefer
+    env_file:
+      - .env                     # ← THIS LOADS YOUR .env INTO BOTH CONTAINERS
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    command: ["uv", "run", "fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "80"]
+    #command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "80"]
+
+
+  postgres-db:
+    image: postgres:16
+    container_name: postgres-db
+    restart: always
+    env_file:
+      - .env                     # ← POSTGRES_PASSWORD from .env is now used
+    volumes:
+      - .:/backend 
+      - /backend/.venv 
+      - postgres_data:/var/lib/postgresql/data   # ← NAMED VOLUME ONLY (no ./postgres_data !!)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:latest
+    container_name: backend-redis-1
+
+volumes:
+  postgres_data:   # ← clean Linux volume inside Docker's VHDX on I: drive
+
+
+
+
+  
